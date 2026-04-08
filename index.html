@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Health Review Game</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --accent: #22c55e;
+      --accent-2: #38bdf8;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #020617, #0f172a 45%, #111827);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app {
+      width: 100%;
+      max-width: 950px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .header {
+      padding: 24px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .header h1 { margin: 0 0 8px; font-size: 2rem; }
+    .header p { margin: 0; color: var(--muted); line-height: 1.5; }
+    .content { padding: 24px 28px 30px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(120px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .stat-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-size: 1.35rem; font-weight: bold; }
+    .question-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      min-height: 340px;
+    }
+    .question-type {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      margin-bottom: 14px;
+    }
+    .question-text { font-size: 1.4rem; line-height: 1.45; margin-bottom: 22px; }
+    .answers { display: grid; gap: 12px; }
+    .answer-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .answer-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--accent-2);
+      background: #111a2d;
+    }
+    .answer-btn:disabled { cursor: not-allowed; opacity: 0.95; }
+    .answer-btn.correct { background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.7); }
+    .answer-btn.wrong { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.7); }
+    .feedback { margin-top: 18px; min-height: 28px; font-size: 1rem; font-weight: bold; }
+    .feedback.correct { color: #86efac; }
+    .feedback.wrong { color: #fca5a5; }
+    .feedback.info { color: #fde68a; }
+    .controls { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #052e16; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .centered { text-align: center; padding: 28px 18px; }
+    .centered h2 { font-size: 2rem; margin-bottom: 10px; }
+    .centered p { color: var(--muted); line-height: 1.6; max-width: 720px; margin: 10px auto; }
+    .score-big { font-size: 3rem; font-weight: 900; color: #86efac; margin: 14px 0; }
+    .note { margin-top: 12px; color: #fde68a; font-size: 0.98rem; }
+    @media (max-width: 760px) {
+      .stats { grid-template-columns: repeat(2, minmax(130px, 1fr)); }
+      .question-text { font-size: 1.18rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Health Review Game</h1>
+      <p>Answer each question before the 20-second timer runs out. Earn <strong>35 points</strong> for every correct answer and <strong>+15 bonus points</strong> for each correct answer in a streak after the first one. A score summary appears after 10 rounds, and players can keep going if they want.</p>
+    </div>
+    <div class="content">
+      <section id="startScreen" class="screen active centered">
+        <h2>Ready to Play?</h2>
+        <p>This game reviews trusted adults, unhealthy communication, bullying, and online safety. Questions are based on your uploaded review set.</p>
+        <p><strong>How scoring works:</strong> 35 points for each correct answer. Once a streak starts, every additional correct answer in a row earns an extra 15 points.</p>
+        <div class="controls" style="justify-content:center; margin-top: 24px;">
+          <button class="btn btn-primary" id="startBtn">Start Game</button>
+        </div>
+      </section>
+      <section id="gameScreen" class="screen">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">Round</div><div class="stat-value" id="roundStat">1 / 10</div></div>
+          <div class="stat-card"><div class="stat-label">Score</div><div class="stat-value" id="scoreStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">Streak</div><div class="stat-value" id="streakStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">Correct</div><div class="stat-value" id="correctStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">Timer</div><div class="stat-value" id="timerStat">20s</div></div>
+        </div>
+        <div class="question-box">
+          <div class="question-type" id="questionType">Multiple Choice</div>
+          <div class="question-text" id="questionText"></div>
+          <div class="answers" id="answersContainer"></div>
+          <div class="feedback" id="feedback"></div>
+          <div class="controls">
+            <button class="btn btn-secondary" id="nextBtn" disabled>Next Question</button>
+            <button class="btn btn-secondary" id="quitBtn">Restart</button>
+          </div>
+        </div>
+      </section>
+      <section id="checkpointScreen" class="screen centered">
+        <h2>10-Round Checkpoint</h2>
+        <p>You finished the first 10 rounds.</p>
+        <div class="score-big" id="checkpointScore">0</div>
+        <p id="checkpointDetails"></p>
+        <div class="controls" style="justify-content:center; margin-top: 24px;">
+          <button class="btn btn-primary" id="continueBtn">Continue Game</button>
+          <button class="btn btn-secondary" id="restartFromCheckpointBtn">Play Again</button>
+        </div>
+      </section>
+      <section id="finalScreen" class="screen centered">
+        <h2>Game Complete</h2>
+        <p>You answered all available questions.</p>
+        <div class="score-big" id="finalScore">0</div>
+        <p id="finalDetails"></p>
+        <div class="controls" style="justify-content:center; margin-top: 24px;">
+          <button class="btn btn-primary" id="playAgainBtn">Play Again</button>
+        </div>
+        <div class="note">You can upload this single HTML file directly to GitHub Pages or any static website host.</div>
+      </section>
+    </div>
+  </div>
+  <script>
+    const questions = [
+      { type: 'multiple', question: 'Which person is a trusted adult you can go to for help at school?', options: ['A. A random student', 'B. Your teacher', 'C. A stranger outside', 'D. Someone online'], answer: 1 },
+      { type: 'multiple', question: 'Which of the following is the BEST example of a trusted adult?', options: ['A. Someone who keeps unsafe secrets', 'B. Someone who helps keep you safe', 'C. Someone who ignores you', 'D. Someone your age'], answer: 1 },
+      { type: 'multiple', question: 'If you feel unsafe at school, who should you talk to first?', options: ['A. A stranger', 'B. A teacher or school counselor', 'C. No one', 'D. A random person online'], answer: 1 },
+      { type: 'multiple', question: 'Which adult is MOST appropriate to help with a problem at home?', options: ['A. A stranger', 'B. A parent or guardian', 'C. A classmate', 'D. A gamer online'], answer: 1 },
+      { type: 'boolean', question: 'True or False: A trusted adult is someone who helps protect your safety and wellbeing.', options: ['True', 'False'], answer: 0 },
+      { type: 'multiple', question: 'Which situation shows unhealthy communication?', options: ['A. Listening to a friend', 'B. Calling someone hurtful names', 'C. Sharing ideas respectfully', 'D. Taking turns speaking'], answer: 1 },
+      { type: 'multiple', question: 'If someone threatens you, what type of communication is that?', options: ['A. Healthy', 'B. Friendly', 'C. Unhealthy', 'D. Respectful'], answer: 2 },
+      { type: 'multiple', question: 'Which is a sign of unhealthy communication from a peer?', options: ['A. Encouraging you', 'B. Respecting your opinion', 'C. Pressuring you to do something wrong', 'D. Helping you'], answer: 2 },
+      { type: 'boolean', question: 'True or False: If someone makes you feel scared or uncomfortable, the communication may be unhealthy.', options: ['True', 'False'], answer: 0 },
+      { type: 'multiple', question: 'Which example shows respectful communication?', options: ['A. Interrupting someone', 'B. Yelling loudly', 'C. Speaking calmly and listening', 'D. Ignoring others'], answer: 2 },
+      { type: 'multiple', question: 'A classmate is bullying you. What should you do?', options: ['A. Keep it a secret', 'B. Tell a trusted adult', 'C. Fight back', 'D. Ignore forever'], answer: 1 },
+      { type: 'multiple', question: 'If a stranger asks you to go somewhere with them, what is the safest choice?', options: ['A. Go with them', 'B. Say no and tell a trusted adult', 'C. Ask them questions', 'D. Follow them later'], answer: 1 },
+      { type: 'multiple', question: 'If an adult makes you feel uncomfortable, what should you do?', options: ['A. Stay quiet', 'B. Tell a trusted adult immediately', 'C. Ignore it', 'D. Keep it a secret'], answer: 1 },
+      { type: 'boolean', question: 'True or False: You should always tell a trusted adult if you feel unsafe.', options: ['True', 'False'], answer: 0 },
+      { type: 'multiple', question: 'Which situation means you should get help right away?', options: ['A. Playing a game', 'B. Feeling unsafe or threatened', 'C. Talking with friends', 'D. Doing homework'], answer: 1 },
+      { type: 'multiple', question: 'Someone online asks for your address. What should you do?', options: ['A. Share it', 'B. Ignore and tell a trusted adult', 'C. Post it publicly', 'D. Ask them why'], answer: 1 },
+      { type: 'multiple', question: 'Which is a safe choice when talking online?', options: ['A. Sharing personal information', 'B. Talking to strangers privately', 'C. Keeping personal information private', 'D. Accepting all friend requests'], answer: 2 },
+      { type: 'multiple', question: 'If someone sends you mean messages online, what should you do?', options: ['A. Send mean messages back', 'B. Tell a trusted adult and report or block them', 'C. Share it with others', 'D. Keep chatting'], answer: 1 },
+      { type: 'boolean', question: 'True or False: People online are always who they say they are.', options: ['True', 'False'], answer: 1 },
+      { type: 'multiple', question: 'Which resource can help you if you are dealing with unsafe communication?', options: ['A. School counselor', 'B. Teacher', 'C. Parent or guardian', 'D. All of the above'], answer: 3 }
+    ];
+    const ROUND_ONE_LIMIT = 10;
+    const QUESTION_TIME = 20;
+    const BASE_POINTS = 35;
+    const STREAK_BONUS = 15;
+    let gameQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let streak = 0;
+    let correctAnswers = 0;
+    let answered = false;
+    let timer = QUESTION_TIME;
+    let timerId = null;
+    const screens = {
+      start: document.getElementById('startScreen'),
+      game: document.getElementById('gameScreen'),
+      checkpoint: document.getElementById('checkpointScreen'),
+      final: document.getElementById('finalScreen')
+    };
+    const roundStat = document.getElementById('roundStat');
+    const scoreStat = document.getElementById('scoreStat');
+    const streakStat = document.getElementById('streakStat');
+    const correctStat = document.getElementById('correctStat');
+    const timerStat = document.getElementById('timerStat');
+    const questionType = document.getElementById('questionType');
+    const questionText = document.getElementById('questionText');
+    const answersContainer = document.getElementById('answersContainer');
+    const feedback = document.getElementById('feedback');
+    const nextBtn = document.getElementById('nextBtn');
+    function showScreen(name) {
+      Object.values(screens).forEach(screen => screen.classList.remove('active'));
+      screens[name].classList.add('active');
+    }
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+    function startGame() {
+      gameQuestions = shuffle(questions);
+      currentIndex = 0;
+      score = 0;
+      streak = 0;
+      correctAnswers = 0;
+      updateStats();
+      showScreen('game');
+      loadQuestion();
+    }
+    function updateStats() {
+      const roundNumber = Math.min(currentIndex + 1, gameQuestions.length);
+      const displayLimit = currentIndex < ROUND_ONE_LIMIT ? ROUND_ONE_LIMIT : gameQuestions.length;
+      roundStat.textContent = `${roundNumber} / ${displayLimit}`;
+      scoreStat.textContent = score;
+      streakStat.textContent = streak;
+      correctStat.textContent = correctAnswers;
+      timerStat.textContent = `${timer}s`;
+    }
+    function loadQuestion() {
+      clearInterval(timerId);
+      answered = false;
+      timer = QUESTION_TIME;
+      nextBtn.disabled = true;
+      feedback.textContent = '';
+      feedback.className = 'feedback';
+      const q = gameQuestions[currentIndex];
+      questionType.textContent = q.type === 'boolean' ? 'True / False' : 'Multiple Choice';
+      questionText.textContent = q.question;
+      answersContainer.innerHTML = '';
+      q.options.forEach((option, index) => {
+        const button = document.createElement('button');
+        button.className = 'answer-btn';
+        button.textContent = option;
+        button.addEventListener('click', () => selectAnswer(index));
+        answersContainer.appendChild(button);
+      });
+      updateStats();
+      timerId = setInterval(() => {
+        timer -= 1;
+        timerStat.textContent = `${timer}s`;
+        if (timer <= 0) {
+          clearInterval(timerId);
+          if (!answered) handleTimeUp();
+        }
+      }, 1000);
+    }
+    function selectAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerId);
+      const q = gameQuestions[currentIndex];
+      const buttons = [...answersContainer.querySelectorAll('.answer-btn')];
+      buttons.forEach(btn => btn.disabled = true);
+      buttons[q.answer].classList.add('correct');
+      if (selectedIndex === q.answer) {
+        const earned = BASE_POINTS + (streak > 0 ? STREAK_BONUS : 0);
+        score += earned;
+        streak += 1;
+        correctAnswers += 1;
+        feedback.textContent = streak > 1 ? `Correct! +${earned} points (${BASE_POINTS} base + ${STREAK_BONUS} streak bonus)` : `Correct! +${earned} points`;
+        feedback.className = 'feedback correct';
+      } else {
+        buttons[selectedIndex].classList.add('wrong');
+        streak = 0;
+        feedback.textContent = `Incorrect. The correct answer is: ${q.options[q.answer]}`;
+        feedback.className = 'feedback wrong';
+      }
+      updateStats();
+      nextBtn.disabled = false;
+    }
+    function handleTimeUp() {
+      answered = true;
+      streak = 0;
+      const q = gameQuestions[currentIndex];
+      const buttons = [...answersContainer.querySelectorAll('.answer-btn')];
+      buttons.forEach(btn => btn.disabled = true);
+      buttons[q.answer].classList.add('correct');
+      feedback.textContent = `Time is up. The correct answer is: ${q.options[q.answer]}`;
+      feedback.className = 'feedback info';
+      updateStats();
+      nextBtn.disabled = false;
+    }
+    function nextQuestion() {
+      currentIndex += 1;
+      if (currentIndex === ROUND_ONE_LIMIT) {
+        showCheckpoint();
+        return;
+      }
+      if (currentIndex >= gameQuestions.length) {
+        showFinal();
+        return;
+      }
+      loadQuestion();
+    }
+    function showCheckpoint() {
+      clearInterval(timerId);
+      document.getElementById('checkpointScore').textContent = score;
+      document.getElementById('checkpointDetails').textContent = `You answered ${correctAnswers} out of ${ROUND_ONE_LIMIT} questions correctly. Your current streak is ${streak}.`;
+      showScreen('checkpoint');
+    }
+    function continueGame() {
+      if (currentIndex >= gameQuestions.length) {
+        showFinal();
+        return;
+      }
+      showScreen('game');
+      loadQuestion();
+    }
+    function showFinal() {
+      clearInterval(timerId);
+      document.getElementById('finalScore').textContent = score;
+      document.getElementById('finalDetails').textContent = `You answered ${correctAnswers} out of ${gameQuestions.length} questions correctly.`;
+      showScreen('final');
+    }
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+    document.getElementById('continueBtn').addEventListener('click', continueGame);
+    document.getElementById('playAgainBtn').addEventListener('click', startGame);
+    document.getElementById('quitBtn').addEventListener('click', startGame);
+    document.getElementById('restartFromCheckpointBtn').addEventListener('click', startGame);
+  </script>
+</body>
+</html>
